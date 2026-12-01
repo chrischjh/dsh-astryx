@@ -24,10 +24,15 @@ export async function handleRequest(req, res, { status, setup, selfCheck, log = 
   const fail = (code, reason, message) => send(code, { ok: false, checkedAt: now().toISOString(), failure: { code: reason, message } })
 
   if (req.method !== 'POST') return fail(405, 'method-not-allowed', 'POST only')
-  const origin = String(req.headers?.origin ?? '')
-  const host = String(req.headers?.host ?? '')
-  if (host === '' || (origin !== `http://${host}` && origin !== `https://${host}`)) {
-    return fail(403, 'cross-origin', 'same-origin requests only')
+  const verdict = sameOrigin({
+    origin: req.headers?.origin,
+    host: req.headers?.host,
+    remoteAddress: req.socket?.remoteAddress,
+    secFetchSite: req.headers?.['sec-fetch-site'],
+  })
+  if (!verdict.ok) {
+    log(`refused ${req.url}: ${verdict.reason}`)
+    return fail(403, 'cross-origin', verdict.reason)
   }
   const contentType = String(req.headers?.['content-type'] ?? '')
   if (!contentType.toLowerCase().includes('application/json')) return fail(415, 'unsupported-media-type', 'application/json required')
@@ -50,6 +55,53 @@ export async function handleRequest(req, res, { status, setup, selfCheck, log = 
     log(`route ${action} failed: ${String(error?.message ?? error)}`)
     return fail(500, 'internal', String(error?.message ?? error))
   }
+}
+
+/**
+ * A desktop-local API cannot rely on Origin alone: the desktop shell renders the
+ * GUI from `file://` (Origin: null), some builds omit Origin on same-origin
+ * POSTs, and a page opened as `localhost` talks to a server that sees
+ * `127.0.0.1`. The real guard is that only loopback clients may call it, plus
+ * the browser's fetch metadata for cross-site attempts.
+ */
+export function sameOrigin({ origin, host, remoteAddress, secFetchSite } = {}) {
+  const hostHeader = String(host ?? '')
+  if (hostHeader === '') return { ok: false, reason: 'no Host header' }
+  const remote = String(remoteAddress ?? '')
+  if (remote !== '' && !isLoopbackAddress(remote)) {
+    return { ok: false, reason: `non-loopback client ${remote}` }
+  }
+  const fetchSite = String(secFetchSite ?? '').toLowerCase()
+  if (fetchSite === 'cross-site') {
+    return { ok: false, reason: `sec-fetch-site=${fetchSite} origin=${String(origin ?? '-')} host=${hostHeader}` }
+  }
+  const originText = String(origin ?? '')
+  if (originText === '' || originText === 'null') {
+    // Same-origin or desktop-shell requests: nothing in the request contradicts it.
+    return { ok: true, reason: `origin=${originText || 'absent'}` }
+  }
+  const originHost = hostnameOf(originText)
+  if (originHost === '') return { ok: false, reason: `unparsable origin ${originText}` }
+  if (originHost === hostnameOf(hostHeader) || (isLoopbackHost(originHost) && isLoopbackHost(hostnameOf(hostHeader)))) {
+    return { ok: true, reason: `origin-host=${originHost}` }
+  }
+  return { ok: false, reason: `origin-host=${originHost} host=${hostHeader}` }
+}
+
+function hostnameOf(value) {
+  try {
+    return new URL(value.includes('://') ? value : `http://${value}`).hostname
+  } catch {
+    return ''
+  }
+}
+
+function isLoopbackHost(name) {
+  return name === '127.0.0.1' || name === 'localhost' || name === '::1' || name === '[::1]'
+}
+
+function isLoopbackAddress(address) {
+  return address === '127.0.0.1' || address === '::1' || address === '::ffff:127.0.0.1'
 }
 
 async function dispatch(action, { status, setup, selfCheck, projectPath }) {

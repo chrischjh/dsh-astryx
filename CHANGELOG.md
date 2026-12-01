@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+- **Fixed: the detail-page cards failed with `cross-origin: same-origin requests only`.** Requiring `Origin === Host` was too strict for the desktop shell: the renderer can send no `Origin` at all, `Origin: null` (a `file://` document), or `localhost` against a server that sees `127.0.0.1`. The guard now refuses only what actually matters — non-loopback clients, `Origin` naming another host, or `sec-fetch-site: cross-site` — and reports the observed values (`origin=… host=…`) in the failure message instead of a bare code.
+
 ## 0.3.0
 
 The plugin now equips the agent instead of only reporting.

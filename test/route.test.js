@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { handleRequest } from '../src/route.js'
+import { handleRequest, sameOrigin } from '../src/route.js'
 
 function makeReq({ method = 'POST', url = '/dsh-astryx/setup', headers = {}, body = '{}' } = {}) {
   const req = {
@@ -99,4 +99,19 @@ test('a service failure becomes a structured 500', async () => {
   await handleRequest(makeReq({ url: '/dsh-astryx/status' }), res, failing)
   assert.equal(res.out.code, 500)
   assert.equal(JSON.parse(res.out.body).failure.code, 'internal')
+})
+
+test('desktop-shell shapes pass: no Origin, Origin null, localhost vs 127.0.0.1', () => {
+  const host = '127.0.0.1:61195'
+  assert.equal(sameOrigin({ host }).ok, true)
+  assert.equal(sameOrigin({ host, origin: 'null', remoteAddress: '::1' }).ok, true)
+  assert.equal(sameOrigin({ host, origin: 'http://localhost:61195' }).ok, true)
+  assert.equal(sameOrigin({ host, origin: 'http://127.0.0.1:61195' }).ok, true)
+})
+
+test('real cross-site attempts stay refused', () => {
+  assert.equal(sameOrigin({ host: '127.0.0.1:61195', origin: 'https://evil.example' }).ok, false)
+  assert.equal(sameOrigin({ host: '127.0.0.1:61195', origin: 'null', secFetchSite: 'cross-site' }).ok, false)
+  assert.equal(sameOrigin({ host: '127.0.0.1:61195', origin: 'http://127.0.0.1:61195', remoteAddress: '203.0.113.7' }).ok, false)
+  assert.equal(sameOrigin({}).ok, false)
 })
