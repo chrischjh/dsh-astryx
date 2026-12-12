@@ -78,3 +78,35 @@ function sampleValue(schema) {
   if (schema.type === 'object') return sampleFromSchema(schema)
   return ''
 }
+
+test('services that mount late are awaited through ctx.inject', () => {
+  const tools = []
+  const sections = []
+  const skillRegistrations = []
+  const base = {
+    get: () => undefined,
+    effect: (fn) => fn(),
+    logger: { warn() {} },
+  }
+  const ctx = {
+    ...base,
+    inject(names, register) {
+      // Simulate a service that appears only after the row mounts.
+      register({
+        ...base,
+        get(service) {
+          if (service === 'tools') return { register: (tool) => { tools.push(tool); return () => {} } }
+          if (service === 'systemPrompt') return { section: (section) => { sections.push(section); return () => {} } }
+          if (service === 'skills') return { register: (input) => { skillRegistrations.push(input); return () => {} } }
+          return undefined
+        },
+      })
+    },
+  }
+  apply(ctx, { checkOnStart: false })
+  assert.deepEqual(tools.map((tool) => tool.name), ['astryx_status', 'astryx_setup', 'astryx_selfcheck'])
+  assert.equal(sections[0].name, 'astryx:expert')
+  // The skill registers only when no loaded Astryx skill exists; on a machine
+  // that already has the CLI copy it is deliberately skipped.
+  for (const registration of skillRegistrations) assert.equal(registration.name, 'astryx')
+})

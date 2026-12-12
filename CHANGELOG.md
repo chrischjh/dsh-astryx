@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0
+
+Verified against DSH **0.3.0-rc.1**, the current `next` release.
+
+- **`engines.dsh` widened to `>=0.2.2-rc.5 <0.4.0`.** The old upper bound `<0.3.0` accepted `0.3.0-rc.1` only because a prerelease sorts before the release it precedes, and would have refused the `0.3.0` final the day it shipped.
+- **Services are awaited with `ctx.inject` instead of read once at activation.** In 0.3.0 the tool registries and other services mount as their own rows, so `ctx.get('tools')` could be undefined when this bundle activated — `astryx_status`, `astryx_setup` and `astryx_selfcheck` were silently missing from the Agent's tool list while the row still showed as active. `skills`, `systemPrompt` and `tools` now register through `ctx.inject([...])`, with the direct read kept for older DSH that has no `inject`.
+- Checked against the 0.3.0 contract: `ctx.tools.register(tool)` still takes a `ToolDefinition` with `name`/`description`/`parameters`/`output`/`execute`/`timeoutMs`/`presentCall`; the `plugins.detail.section` slot still exists for the detail-page cards.
+
 ## 0.3.1
 
 - **Fixed: the detail-page cards failed with `cross-origin: same-origin requests only`.** Requiring `Origin === Host` was too strict for the desktop shell: the renderer can send no `Origin` at all, `Origin: null` (a `file://` document), or `localhost` against a server that sees `127.0.0.1`. The guard now refuses only what actually matters — non-loopback clients, `Origin` naming another host, or `sec-fetch-site: cross-site` — and reports the observed values (`origin=… host=…`) in the failure message instead of a bare code.

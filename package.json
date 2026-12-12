@@ -1,6 +1,6 @@
 {
   "name": "dsh-astryx",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Watches @astryxdesign (Astryx) releases and judges whether the newest Astryx is still compatible with this plugin's declared support contract, before an agent builds UI with it.",
   "type": "module",
   "license": "MIT",
@@ -40,7 +40,7 @@
   ],
   "dsh": {
     "engines": {
-      "dsh": ">=0.2.2-rc.5 <0.3.0",
+      "dsh": ">=0.2.2-rc.5 <0.4.0",
       "node": ">=22.5.0"
     },
     "bundle": {

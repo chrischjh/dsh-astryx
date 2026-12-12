@@ -7,6 +7,8 @@ import { createRoutes } from './src/route.js'
 import { registerSkillEffect } from './src/skillInstall.js'
 import { PROMPT_SECTION } from './src/prompt.js'
 import { dshPaths } from './src/paths.js'
+import { appendFileSync, mkdirSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 
 export const name = 'astryx'
 
@@ -18,6 +20,16 @@ export const name = 'astryx'
 export function apply(ctx, config = {}) {
   const settings = normalize(config)
   const paths = dshPaths()
+  // One bounded line per activation: enough to answer "did the tools register"
+  // from a support log without a debug session.
+  const trace = (message) => {
+    try {
+      const file = join(paths.cache, 'activation.log')
+      mkdirSync(dirname(file), { recursive: true })
+      appendFileSync(file, `${new Date().toISOString()} ${message}\n`)
+    } catch {}
+  }
+
   const log = (message) => ctx.logger?.warn?.(`[dsh-astryx] ${message}`)
 
   let contract
@@ -37,22 +49,49 @@ export function apply(ctx, config = {}) {
   const setup = new SetupCheck({ paths })
   const selfCheck = new SelfCheck({ contract, paths })
 
-  const skillEffect = registerSkillEffect(ctx, { paths, log })
-  if (skillEffect !== undefined) ctx.effect(skillEffect, 'dsh-astryx bundled Astryx skill')
-
-  const systemPrompt = ctx.get('systemPrompt')
-  if (systemPrompt !== undefined && typeof systemPrompt.section === 'function') {
-    ctx.effect(() => systemPrompt.section(PROMPT_SECTION), 'dsh-astryx prompt section')
-  }
-
-  const tools = ctx.get('tools')
-  if (tools !== undefined && typeof tools.register === 'function') {
-    for (const tool of createTools({ status, selfCheck, setup, settings })) {
-      ctx.effect(() => tools.register(tool), `dsh-astryx ${tool.name}`)
+  // 0.3.0 made tool registries load time-dependent: reading a service once at
+  // activation can see it undefined and drop the whole half. Wait for each
+  // service, the same way the Web server is awaited; older DSH without
+  // ctx.inject keeps the direct read.
+  const whenService = (names, register) => {
+    if (typeof ctx.inject === 'function') {
+      ctx.inject(names, (scoped) => register(scoped !== null && typeof scoped === 'object' ? scoped : ctx))
+      return
     }
-  } else {
-    log('ctx.tools is unavailable; the Astryx reports were not registered')
+    register(ctx)
   }
+
+  whenService(['skills'], (scoped) => {
+    const skillEffect = registerSkillEffect(scoped, { paths, log })
+    if (skillEffect !== undefined) scoped.effect(skillEffect, 'dsh-astryx bundled Astryx skill')
+  })
+
+  whenService(['systemPrompt'], (scoped) => {
+    const systemPrompt = scoped.get('systemPrompt')
+    if (systemPrompt === undefined || typeof systemPrompt.section !== 'function') {
+      log('ctx.systemPrompt is unavailable; the Astryx prompt section was not registered')
+      return
+    }
+    scoped.effect(() => systemPrompt.section(PROMPT_SECTION), 'dsh-astryx prompt section')
+  })
+
+  whenService(['tools'], (scoped) => {
+    const tools = scoped.get('tools')
+    if (tools === undefined || typeof tools.register !== 'function') {
+      log('ctx.tools is unavailable; the Astryx reports were not registered')
+      return
+    }
+    const registered = []
+    for (const tool of createTools({ status, selfCheck, setup, settings })) {
+      try {
+        scoped.effect(() => tools.register(tool), `dsh-astryx ${tool.name}`)
+        registered.push(tool.name)
+      } catch (error) {
+        trace(`tools:failed ${tool.name}: ${String(error?.message ?? error)}`)
+      }
+    }
+    trace(`activation tools=${registered.join(',')}`)
+  })
 
   // The Web server mounts after bundle rows, so wait for the service instead of
   // checking once at activation and silently skipping the UI half (headless
