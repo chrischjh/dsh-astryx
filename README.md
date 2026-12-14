@@ -51,7 +51,7 @@ One row, `dsh-astryx`. Config: `ttlHours` (6), `checkOnStart` (true), `registry`
 
 ## Cross-platform
 
-The Host runs inside Electron, where `process.execPath` is the app binary and `PATH` is the short one a GUI launch inherits. The CLI is therefore resolved by **layout** (`src/npmPrefixes.js`): `npm_config_prefix`, `PNPM_HOME`, `~/.npmrc`, `%APPDATA%\npm`, `%LOCALAPPDATA%\npm`, `/usr/local`, `/opt/homebrew/lib/nodejs`, `~/.nvm`, `~/.asdf`, `~/.volta`, `~/Library/pnpm`, and versioned Node installs one level down. Spawning goes through `src/spawn.js`: `node <entry.mjs>` everywhere, and a `.cmd`/`.bat` shim only through a shell with pre-quoted arguments. Text parsers normalise CRLF. CI runs `ubuntu × macos × windows` at Node 22 and 24
+The Host runs inside Electron, where `process.execPath` is the app binary and `PATH` is the short one a GUI launch inherits. The CLI is therefore resolved by **layout** (`src/npmPrefixes.js`): `npm_config_prefix`, `PNPM_HOME`, `~/.npmrc`, `%APPDATA%\npm`, `%LOCALAPPDATA%\npm`, `/usr/local`, `/opt/homebrew/lib/nodejs`, `~/.nvm`, `~/.asdf`, `~/.volta`, `~/Library/pnpm`, and versioned Node installs one level down. Spawning goes through `src/spawn.js`: `node <entry.mjs>` everywhere, and a `.cmd`/`.bat` shim only through a shell with pre-quoted arguments. Under the Electron Host, `process.execPath` is the app binary, so the CLI probes set `ELECTRON_RUN_AS_NODE=1` on the child themselves instead of relying on the Host's environment. Text parsers normalise CRLF. CI runs `ubuntu × macos × windows` at Node 22 and 24
 
 ## Layout
 
