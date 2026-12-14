@@ -4,6 +4,7 @@ import { McpProbe } from './mcpProbe.js'
 import { PatchScan, discoverPatchFiles } from './patchScan.js'
 import { ProjectProbe } from './project.js'
 import { SkillCheck } from './skills.js'
+import { electronNodeEnv } from './spawn.js'
 
 /**
  * Self-check: are the pieces this plugin relies on actually working?
@@ -118,7 +119,7 @@ export class SelfCheck {
     const candidate = candidates[0]
     if (!candidate) return null
     const args = candidate.file === process.execPath ? [candidate.args[0], 'mcp'] : ['mcp']
-    return { command: candidate.file, args }
+    return { command: candidate.file, args, env: electronNodeEnv({}) }
   }
 
   #verdict({ plugin, cli, mcp, skill }) {

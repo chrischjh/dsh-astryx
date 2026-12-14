@@ -1,6 +1,6 @@
+import { electronNodeEnv, needsShell, planSpawn, quoteForShell } from '../src/spawn.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { needsShell, planSpawn, quoteForShell } from '../src/spawn.js'
 
 test('only Windows command shims need a shell', () => {
   assert.equal(needsShell('C:\\npm\\astryx.cmd', 'win32'), true)
@@ -32,4 +32,11 @@ test('quoteForShell leaves simple tokens alone', () => {
   assert.equal(quoteForShell('--json'), '--json')
   assert.equal(quoteForShell('a b'), '"a b"')
   assert.equal(quoteForShell('a&b'), '"a&b"')
+})
+
+test('an Electron host runs CLI probes as Node', () => {
+  assert.deepEqual(electronNodeEnv({ PATH: '/x' }, undefined), { PATH: '/x' })
+  const env = electronNodeEnv({ PATH: '/x' }, '37.2.0')
+  assert.equal(env.ELECTRON_RUN_AS_NODE, '1')
+  assert.equal(env.PATH, '/x')
 })

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- **Fixed: `contract-drift` under DSH 0.3.0-rc.2.** The CLI probes spawn `process.execPath`, which inside the DSH Host is the Electron binary; they only worked while the Host happened to carry `ELECTRON_RUN_AS_NODE` in its own environment, and rc.2 stopped doing that — the probe then launched a second GUI and the self-check reported every CLI command missing. Probes now set `ELECTRON_RUN_AS_NODE=1` on the child themselves (a real `node` ignores it), so the runtime choice no longer depends on the Host's environment.
+
 ## 0.4.0
 
 Verified against DSH **0.3.0-rc.1**, the current `next` release.

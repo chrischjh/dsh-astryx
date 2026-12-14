@@ -21,3 +21,15 @@ export function quoteForShell(value) {
   const text = String(value)
   return /[\s"&|<>^]/.test(text) ? `"${text.replace(/"/g, '\\"')}"` : text
 }
+
+/**
+ * A CLI probe may run under the Electron binary (`process.execPath` inside the
+ * DSH Host). That is only a Node runtime when the child is told so; a Host that
+ * no longer carries ELECTRON_RUN_AS_NODE in its own environment used to launch
+ * a second GUI instead and the probe silently returned nothing. A real `node`
+ * ignores the variable, so setting it unconditionally is safe on every host.
+ */
+export function electronNodeEnv(env = process.env, electronVersion = process.versions?.electron) {
+  if (electronVersion === undefined) return env
+  return { ...env, ELECTRON_RUN_AS_NODE: '1' }
+}

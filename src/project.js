@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import { planSpawn } from './spawn.js'
+import { electronNodeEnv, planSpawn } from './spawn.js'
 import { npmPrefixCandidates } from './npmPrefixes.js'
 
 const DEFAULT_PACKAGES = ['@astryxdesign/core', '@astryxdesign/cli']
@@ -137,7 +137,7 @@ export class ProjectProbe {
       file: candidate.file,
       args: candidate.args,
       platform: this.platform,
-      options: { stdio: ['ignore', 'pipe', 'pipe'] },
+      options: { stdio: ['ignore', 'pipe', 'pipe'], ...(candidate.env ? { env: candidate.env } : {}) },
     })
     return new Promise((resolvePromise, reject) => {
       const child = this.spawnImpl(plan.file, plan.args, plan.options)
@@ -167,7 +167,7 @@ export class ProjectProbe {
 }
 
 function nodeScript(via, entry) {
-  return { via, kind: 'node-script', file: process.execPath, args: [entry, 'manifest', '--json'] }
+  return { via, kind: 'node-script', file: process.execPath, args: [entry, 'manifest', '--json'], env: electronNodeEnv() }
 }
 
 function parseManifest(stdout) {
