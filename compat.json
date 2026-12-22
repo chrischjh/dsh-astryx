@@ -1,7 +1,7 @@
 {
   "testedAgainst": {
-    "core": "0.7.17",
-    "cli": "0.7.17"
+    "core": "0.7.32",
+    "cli": "0.7.32"
   },
   "supported": {
     "core": ">=0.7.0 <0.9.0",

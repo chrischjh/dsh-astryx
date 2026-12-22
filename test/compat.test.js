@@ -9,20 +9,20 @@ test('contract declares a support range and a tested version', () => {
   assert.equal(contract.supports('core', '0.7.17'), true)
   assert.equal(contract.supports('core', '0.8.0'), true)
   assert.equal(contract.supports('core', '0.9.0'), false)
-  assert.equal(contract.tested('core'), '0.7.17')
+  assert.equal(contract.tested('core'), '0.7.32')
   assert.ok(contract.requiredCommands.includes('manifest'))
 })
 
 const judge = new CompatJudge(contract)
 
 test('compatible when the newest release is the tested one', () => {
-  const result = judge.judge({ latest: { core: '0.7.17' }, installed: { core: '0.7.17', source: 'node_modules' }, registryOk: true })
+  const result = judge.judge({ latest: { core: '0.7.32' }, installed: { core: '0.7.32', source: 'node_modules' }, registryOk: true })
   assert.equal(result.verdict, 'compatible')
-  assert.equal(result.target, '0.7.17')
+  assert.equal(result.target, '0.7.32')
 })
 
 test('compatible-untested when newer but inside the range', () => {
-  const result = judge.judge({ latest: { core: '0.7.18' }, installed: { core: '0.7.18', source: 'node_modules' } })
+  const result = judge.judge({ latest: { core: '0.7.33' }, installed: { core: '0.7.33', source: 'node_modules' } })
   assert.equal(result.verdict, 'compatible-untested')
   assert.match(result.reasons.join(' '), /newer than the tested/)
 })

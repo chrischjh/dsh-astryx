@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.2
+
+Verified against Astryx **0.7.32** (the release channel's latest; canary sits at 0.7.33-canary.g8e858f2):
+
+- `manifest --json` keeps the `type: manifest` / `apiVersion: 1` envelope; all 9 required commands are present (18 total), `init --to` still declared.
+- `component Button --json` returns `component.detail` with 24 props.
+- The computer-level skill that 0.7.32 writes is **byte-identical** to the vendored copy (`sha256 5376cf9d…`) — no skill sync needed.
+- `compat.json` testedAgainst raised 0.7.17 → 0.7.32, so `astryx_status` now reports `compatible` instead of `compatible-untested`.
+
 ## 0.4.1
 
 - **Fixed: `contract-drift` under DSH 0.3.0-rc.2.** The CLI probes spawn `process.execPath`, which inside the DSH Host is the Electron binary; they only worked while the Host happened to carry `ELECTRON_RUN_AS_NODE` in its own environment, and rc.2 stopped doing that — the probe then launched a second GUI and the self-check reported every CLI command missing. Probes now set `ELECTRON_RUN_AS_NODE=1` on the child themselves (a real `node` ignores it), so the runtime choice no longer depends on the Host's environment.

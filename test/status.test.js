@@ -46,15 +46,15 @@ test('no update flag when nothing is installed', async () => {
     installed: () => ({ core: '', cli: '', source: 'none' }),
     cliCandidates: () => [],
   })
-  const status = await service({ latest: '0.7.18', probe }).collect({})
+  const status = await service({ latest: '0.7.33', probe }).collect({})
   assert.equal(status.astryx.updateAvailable, false)
   assert.equal(status.compat.verdict, 'compatible-untested')
 })
 
 test('reports installed vs latest and a verdict', async () => {
-  const status = await service({ latest: '0.7.18', probe: fakeProbe() }).collect({ projectPath: '/tmp/project' })
+  const status = await service({ latest: '0.7.33', probe: fakeProbe() }).collect({ projectPath: '/tmp/project' })
   assert.equal(status.astryx.installedCore, '0.7.17')
-  assert.equal(status.astryx.latestCore, '0.7.18')
+  assert.equal(status.astryx.latestCore, '0.7.33')
   assert.equal(status.astryx.updateAvailable, true)
   assert.equal(status.compat.verdict, 'compatible-untested')
   assert.equal(status.probe.ran, true)
@@ -102,9 +102,9 @@ test('a stale cache entry is ignored', async () => {
 })
 
 test('formatStatus prints one screen of facts', async () => {
-  const status = await service({ latest: '0.7.18' }).collect({})
+  const status = await service({ latest: '0.7.33' }).collect({})
   const text = formatStatus(status)
   assert.match(text, /installed: core 0.7.17/)
-  assert.match(text, /latest: core 0.7.18/)
+  assert.match(text, /latest: core 0.7.33/)
   assert.match(text, /compat: compatible-untested/)
 })
