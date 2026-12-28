@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.3
+
+Verified against Astryx **0.7.36** and **DSH 0.4.0-rc.1**.
+
+- Astryx 0.7.36 re-check: `manifest --json` keeps the `type: manifest` / `apiVersion: 1` envelope; all 9 required commands are present (18 total), and `init` still declares `--to`. `component Button --json` returns 24 props under `data.props`. The computer-level skill 0.7.36 writes is **byte-identical** to the vendored copy (`sha256 5376cf9d…`) — no skill sync needed. `compat.json` testedAgainst raised 0.7.32 → 0.7.36, so `astryx_status` reports `compatible` instead of `compatible-untested`.
+- DSH 0.4.0-rc.1: `engines.dsh` widened to `>=0.2.2-rc.5 <0.5.0`. The 0.4 upgrade guides reach no surface this bundle uses (tools/skills/system-prompt registration, `presentCall`, webserver routes and the detail-page slot are unchanged); `astryx_selfcheck` reports healthy on the running 0.4.0-rc.1.
+
 ## 0.4.2
 
 Verified against Astryx **0.7.32** (the release channel's latest; canary sits at 0.7.33-canary.g8e858f2):
